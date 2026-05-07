@@ -544,6 +544,7 @@ private struct DimensionsSetting: View {
 	@State private var width = 0
 	@State private var height = 0
 	@State private var percent = 0
+	@State private var scalePercent = 100.0
 	@State private var isSynchronizingTextFields = false
 	@State private var isArrowKeyTipPresented = false
 
@@ -676,6 +677,37 @@ private struct DimensionsSetting: View {
 			.fixedSize()
 			.fillFrame(.horizontal, alignment: .trailing)
 			.labelsHidden()
+			LabeledContent("Scale") {
+				Slider(
+					value: $scalePercent,
+					in: 1...100,
+					step: 1
+				)
+				.onChange(of: scalePercent) {
+					guard !isSynchronizingTextFields else {
+						return
+					}
+
+					applyScalePercent()
+				}
+				Text("\(scalePercent.rounded().toIntAndClampingIfNeeded)%")
+					.monospacedDigit()
+					.frame(width: 38, alignment: .leading)
+			}
+			.overlay(alignment: .bottomLeading) {
+				HStack {
+					ForEach([25, 50, 75, 100], id: \.self) { value in
+						Text("\(value)")
+							.font(.caption2)
+							.foregroundStyle(.secondary)
+							.fillFrame(.horizontal)
+					}
+				}
+				.padding(.leading, 56)
+				.padding(.trailing, 42)
+				.offset(y: 12)
+				.allowsHitTesting(false)
+			}
 		}
 		.onAppear {
 			setUpDimensions()
@@ -804,6 +836,13 @@ private struct DimensionsSetting: View {
 		selectPredefinedSizeBasedOnCurrentDimensions(forceCustom: previousDimensions != resizableDimensions)
 	}
 
+	private func applyScalePercent() {
+		let previousDimensions = resizableDimensions
+		resizableDimensions = .percent(scalePercent / 100, originalSize: videoDimensions)
+		synchronizeTextFieldsWithCurrentDimensions()
+		selectPredefinedSizeBasedOnCurrentDimensions(forceCustom: previousDimensions != resizableDimensions)
+	}
+
 	private func updateTextFieldsForCurrentDimensions() {
 		synchronizeTextFieldsWithCurrentDimensions()
 		selectPredefinedSizeBasedOnCurrentDimensions()
@@ -818,6 +857,7 @@ private struct DimensionsSetting: View {
 		width = resizableDimensions.pixels.width.toDouble.clamped(to: resizableDimensions.widthMinMax).toIntAndClampingIfNeeded
 		height = resizableDimensions.pixels.height.toDouble.clamped(to: resizableDimensions.heightMinMax).toIntAndClampingIfNeeded
 		percent = (resizableDimensions.percent * 100).rounded().toIntAndClampingIfNeeded
+		scalePercent = percent.toDouble.clamped(to: resizableDimensions.percentMinMax)
 	}
 
 	private func selectPredefinedSizeBasedOnCurrentDimensions(forceCustom: Bool = false) {
